@@ -254,7 +254,7 @@ button.pri:hover{filter:brightness(1.08)}
         <tbody>
           <tr><td data-l="Project"><a href="#register">Specification Register Search</a></td><td data-l="Category">Decision support</td><td data-l="Status"><span class="stamp p">Working prototype</span></td><td data-l="Built with">Claude, web page, Excel register</td></tr>
           <tr><td data-l="Project"><a href="#crm">Key Account CRM</a> · <a href="crm-demo.html">demo</a></td><td data-l="Category">Business application</td><td data-l="Status"><span class="stamp">In daily personal use</span></td><td data-l="Built with">Claude Code, Gmail and Drive</td></tr>
-          <tr><td data-l="Project"><a href="#quoting">Guided Quoting &amp; Estimating Tool</a> · <a href="quoting-demo.html">demo</a></td><td data-l="Category">Business application</td><td data-l="Status"><span class="stamp p">Working prototype</span></td><td data-l="Built with">Claude Code</td></tr>
+          <tr><td data-l="Project"><a href="#quoting">Guided Quoting &amp; Estimating Tool</a> · <a href="quoting-demo.html">demo</a></td><td data-l="Category">Business application</td><td data-l="Status"><span class="stamp">Full working system</span></td><td data-l="Built with">Claude Code</td></tr>
           <tr><td data-l="Project"><a href="#visualiser">3D Product Visualiser</a> · <a href="3d-demo.html">demo</a></td><td data-l="Category">Product knowledge, verification</td><td data-l="Status"><span class="stamp">In use</span></td><td data-l="Built with">Claude, three.js</td></tr>
           <tr><td data-l="Project"><a href="#filing">Quote Filing Reconciliation</a></td><td data-l="Category">Administrative control</td><td data-l="Status"><span class="stamp w">Completed</span></td><td data-l="Built with">Claude, Drive</td></tr>
           <tr><td data-l="Project"><a href="#briefing">AI Inbox Action Briefing</a></td><td data-l="Category">AI workflow</td><td data-l="Status"><span class="stamp">In daily personal use</span></td><td data-l="Built with">Claude, Gmail</td></tr>
@@ -372,12 +372,12 @@ button.pri:hover{filter:brightness(1.08)}
 
 <section class="band alt case" id="quoting">
   <div class="in">
-    <header><h2>Guided Quoting &amp; Estimating Tool</h2><span class="stamp p">Working prototype</span></header>
+    <header><h2>Guided Quoting &amp; Estimating Tool</h2><span class="stamp">Full working system</span></header>
     <p class="sub">Builds a complete quotation in six guided steps, from project details to a printable customer quotation, with costs, margin and checks shown along the way.</p>
     <div class="two">
       <div>
         <p><b>The challenge.</b> Quotes for steel structures, fencing, removals, engineering services and parts were built in a large input spreadsheet with dozens of line-item sections. Knowing what to include for each type of quote depended on experience: which items are always charged, which normally, which only sometimes and which never.</p>
-        <p><b>What I built.</b> I analysed past quotations to work out those rules, then had Claude build them into a guided tool. Choose the quote type and scope, and it suggests the items, calculates the quantities, prices the quote, checks it and produces the customer document.</p>
+        <p><b>What I built.</b> I analysed past quotations to work out those rules, then built them into a guided tool with Claude Code. Every company prices differently, so the approach is designed around each business's own items, rules and rates; the demo shows it with invented ones. Choose the quote type and scope, and it suggests the items, calculates the quantities, prices the quote, checks it and produces the customer document.</p>
         <ul class="feat">
           <li>Six steps: project, configuration, items, pricing, review and quotation</li>
           <li>Items suggested for each quote type and scope, tagged Always, Normally, Sometimes or Never</li>
@@ -391,9 +391,9 @@ button.pri:hover{filter:brightness(1.08)}
           <li class="me"><b>Rules</b><span>From past quotations</span></li>
           <li class="me"><b>Design</b><span>Six-step flow, checks</span></li>
           <li><b>AI build</b><span>Claude Code</span></li>
-          <li class="me"><b>Test</b><span>Sample quotations</span></li>
+          <li class="me"><b>Test</b><span>Real quoting work</span></li>
         </ol>
-        <dl class="meta"><dt>Status</dt><dd>Working prototype. The demo uses an invented company, invented products and invented rates.</dd><dt>Also fits</dt><dd>Service and maintenance contracts, installation projects, should-cost estimates in procurement, any quote built from a standard item list.</dd></dl>
+        <dl class="meta"><dt>Result</dt><dd>A quote that used to take two hours or more now takes about 10 minutes.</dd><dt>Demo</dt><dd>An invented company, invented products and invented rates.</dd><dt>Also fits</dt><dd>Service and maintenance contracts, installation projects, should-cost estimates in procurement, any quote built from a standard item list.</dd></dl>
       </div>
       <div>
         <div class="mock" aria-label="Summary of the quoting steps">
