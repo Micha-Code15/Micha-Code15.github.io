@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quoting and estimating tool</title>
+<meta name="claude:search" content="A guided quoting and estimating tool for steel structures, fencing, removals, engineering services and parts. You build a quotation in six steps: project details, configuration, suggested items, pricing with internal cost and margin, validation, and a printable customer quotation. It looks like a clean engineering datasheet with a blue title strip, sidebar navigation and dense tables. All company names, customers, items and rates are fictional sample data.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, exact work tool; numbers first, nothing decorative.
+   IDEA: an engineering datasheet / estimate sheet, every figure with its working.
+   PICTURE: the live quote itself: stepper, item table and a large running total.
+   COLOUR and TYPE: cobalt title strip, white sheet, black ink, pale blue zones; Space Grotesk + Inter.
+   LAYOUT: sidebar of views, sheet on the right, sticky totals panel beside the items. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f8ff,#0a0d18);--card:light-dark(#fff,#121729);--ink:light-dark(#0d1020,#e8ecfa);--mut:light-dark(#545b73,#9aa3c0);
+--line:light-dark(#dbe1f2,#252c45);--zone:light-dark(#eef2ff,#171d33);--blue:#1240e0;--blue-d:light-dark(#0c31b3,#4d74ff);--side:light-dark(#0d1020,#060812);
+--ok:light-dark(#11663f,#5fd49a);--okbg:light-dark(#e2f6ec,#10291e);--warn:light-dark(#7a5200,#f2c45a);--warnbg:light-dark(#fff3d6,#2b2311);--err:light-dark(#b0261e,#ff8a80);--errbg:light-dark(#ffe6e3,#311614)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,"Segoe UI",Arial,sans-serif;overflow-x:clip;display:flex;min-height:100vh}
+h1,h2,h3,.brand b,.tile b,.big{font-family:"Space Grotesk",Inter,sans-serif}
+#side{width:220px;flex:none;background:var(--side);color:#fff;padding:18px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.brand{padding:4px 10px 16px}.brand b{display:block;font-size:19px}.brand span{font-size:12px;color:#9fb0e8}
+#side button{background:transparent;color:#d6dcf5;text-align:left;border-radius:8px;padding:11px 12px;font-weight:600;min-height:44px}
+#side button:hover{background:#1b2246}#side button[aria-current=page]{background:var(--blue);color:#fff}
+#side .new{background:#fff;color:#0d1020;margin-top:8px}#side .new:hover{background:#e6ebff}
+.foot{margin-top:auto;font-size:12px;color:#8f9bc7;padding:8px 10px}
+main{flex:1;padding:0 0 60px;max-width:1240px}
+.strip{background:var(--blue);color:#fff;padding:18px 28px 16px}.strip h1{margin:0;font-size:30px;line-height:1.1;text-wrap:balance}.strip p{margin:4px 0 0;color:#d3dcff}
+.wrap{padding:20px 28px}
+.demo{font-size:13px;color:var(--mut);margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:16px}
+h2{font-size:19px;margin:0 0 12px}h3{font-size:15px;margin:16px 0 8px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.s2{grid-column:span 2}.s4{grid-column:1/-1}
+label{font-size:13px;font-weight:600;color:var(--mut);display:block;margin-bottom:4px}.req{color:var(--err)}
+input,select,textarea{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:7px;padding:9px 10px;width:100%;background:var(--card);color:var(--ink);min-height:44px}
+input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--blue)}
+textarea{min-height:70px;resize:vertical}
+:focus-visible{outline:3px solid #7d9bff;outline-offset:1px}
+.bad{border-color:var(--err)!important;background:var(--errbg)}
+button{font:inherit;cursor:pointer;background:var(--blue);color:#fff;border:0;border-radius:7px;padding:10px 15px;font-weight:600;min-height:44px}
+button:hover{background:var(--blue-d)}button:disabled{opacity:.45;cursor:not-allowed}
+button.sec{background:var(--zone);color:var(--blue-d)}button.dng{background:var(--errbg);color:var(--err)}
+button.sm{padding:6px 10px;font-size:13px;min-height:36px}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.sp{flex:1}
+.hint{color:var(--mut);font-size:13px}
+.note{border-left:4px solid var(--warn);background:var(--warnbg);padding:10px 14px;border-radius:6px;margin:0 0 12px}.note.ok{border-color:var(--ok);background:var(--okbg)}.note.err{border-color:var(--err);background:var(--errbg)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}.tile b{display:block;font-size:clamp(20px,5vw,28px);line-height:1.1;overflow-wrap:anywhere}.tile span{color:var(--mut);font-size:13px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--line);padding:8px}
+td{border-bottom:1px solid var(--line);padding:8px;vertical-align:middle}td small{display:block;color:var(--mut)}
+.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.sec td{background:var(--zone);font-weight:700;font-size:12px;letter-spacing:.02em}
+tr.off td{color:var(--mut)}tr.off .desc{text-decoration:none;opacity:.7}
+td input{min-height:38px;padding:6px 8px;font-size:15px}td input[type=number]{width:96px;min-width:80px}td input.desc{min-width:220px}table.items{min-width:900px}
+.pill{display:inline-block;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700;white-space:nowrap}
+.p-al{background:var(--okbg);color:var(--ok)}.p-no{background:#dfe7ff;color:#1a3bb0}.p-so{background:var(--warnbg);color:var(--warn)}.p-ne{background:var(--zone);color:var(--mut)}.p-man{background:var(--zone);color:var(--ink)}.p-err{background:var(--errbg);color:var(--err)}
+:root[data-theme=dark] .p-no{background:#1a2550;color:#9fb6ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .p-no{background:#1a2550;color:#9fb6ff}}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.steps button{background:var(--card);color:var(--ink);border:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.steps button[aria-current=step]{border-color:var(--blue);box-shadow:inset 0 -3px 0 var(--blue)}
+.n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--zone);font-size:12px;font-weight:700}.n.done{background:var(--ok);color:#fff}.n.bad{background:var(--err);color:#fff}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px;align-items:start}
+.totals{position:sticky;top:16px}.big{font-size:34px;font-weight:700;line-height:1.1;margin:4px 0 10px}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px dashed var(--line)}.kv:last-child{border:0}
+.cfg{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.cfg button{background:var(--card);color:var(--ink);border:1px solid var(--line);text-align:left;padding:14px;font-weight:600}.cfg button small{display:block;font-weight:400;color:var(--mut)}
+.cfg button[aria-pressed=true]{border:2px solid var(--blue);background:var(--zone)}
+.calc{background:var(--zone);border-radius:8px;padding:14px;font-variant-numeric:tabular-nums}.calc .w{font-size:13px;color:var(--mut)}
+.issue{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:6px;margin:12px 0}.tabs button{background:var(--zone);color:var(--ink)}.tabs button[aria-selected=true]{background:var(--blue);color:#fff}
+.doc{background:#fff;color:#111;border:1px solid var(--line);border-radius:6px;padding:32px;font-size:14px}
+.doc h3{font-size:22px;margin:0}.doc table th{color:#555;border-color:#ccc}.doc td{border-color:#e3e3e3}.doc .muted{color:#666}
+.dochead{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;border-bottom:3px solid #1240e0;padding-bottom:12px;margin-bottom:16px}
+.termrow{display:flex;gap:10px;align-items:flex-start;padding:6px 0}.termrow label{font-weight:400;color:var(--ink);margin:0}
+#modal{position:fixed;inset:0;background:#0008;display:none;place-items:center;z-index:9;padding:16px}#modal.on{display:grid}
+#modal .card{max-width:440px;width:100%}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0d1020;color:#fff;padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:10}#toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+@media (max-width:980px){.split{grid-template-columns:1fr}.totals{position:static}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:720px){body{display:block}#side{position:static;width:auto;height:auto;flex-direction:row;flex-wrap:wrap;padding:10px}.brand{width:100%;padding:4px 8px 8px}.foot{display:none}#side button{padding:8px 10px}
+.wrap,.strip{padding-left:14px;padding-right:14px}.grid,.g3,.g2{grid-template-columns:1fr}.s2{grid-column:auto}.doc{padding:16px}}
+@media print{#side,.noprint,.steps,.strip,.demo{display:none!important}body{display:block;background:#fff}.wrap{padding:0}.card{border:0;padding:0}.doc{border:0;padding:0}}
+</style>
+</head>
+<body>
+<nav id="side" aria-label="Views"></nav>
+<main id="main"></main>
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="card"><h2 id="mt"></h2><p id="mb"></p><div class="row"><span class="sp"></span><button class="sec" id="mno">Cancel</button><button class="dng" id="myes">Confirm</button></div></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<script>
+{
+const APP_VERSION = '1.0.0-portfolio';
+/* ---------- fictional sample data (every name, item and rate below is made up) ---------- */
+const CUSTOMERS = [
+  { name: 'Northwind Traders', contacts: ['Alex Sample', 'Jordan Example'], addr: '1 Example Road, Sampletown', vat: '4000000001' },
+  { name: 'Contoso Farms', contacts: ['Sam Placeholder'], addr: '22 Demo Avenue, Testville', vat: '4000000002' },
+  { name: 'Fabrikam Utilities', contacts: ['Casey Demo', 'Robin Test'], addr: 'Unit 5, Mock Park, Fictionburg', vat: '4000000003' },
+  { name: 'Tailspin Infrastructure', contacts: ['Morgan Sample'], addr: 'PO Box 123, Sampletown', vat: '' }];
+const PREPARERS = ['Estimator A', 'Estimator B'];
+const TYPES = { STR: 'Steel structure', FEN: 'Fencing', REM: 'Removal & decommissioning', ENG: 'Engineering services', PRT: 'Parts & accessories' };
+const STRUCTS = { LAT: { label: 'Elevated water tank stand', base: 120, k: 2.2, fA: .35, fB: 4, inst: 1450 }, MON: { label: 'Steel signage pylon', base: 140, k: 2.6, fA: .30, fB: 3, inst: 1250 }, GUY: { label: 'Steel shade canopy', base: 45, k: .6, fA: .12, fB: 2, inst: 900 } };
+const SCOPES = { SO: 'Supply only', SI: 'Supply & install', TK: 'Turnkey' };
+// cls: guidance seen in sample history, per scope (structures) or single value. A=always N=normally S=sometimes X=never
+const ITEMS = [
+  { id: 'S01', t: 'STR', sec: 'Structure', d: 'Supply of galvanised steel structure', u: 'each', auto: 'steel', c: { SO: 'A', SI: 'A', TK: 'A' } },
+  { id: 'S02', t: 'STR', sec: 'Structure', d: 'Foundation bolts and template set', u: 'set', r: 6800, k: 4900, c: { SO: 'A', SI: 'A', TK: 'A' } },
+  { id: 'S03', t: 'STR', sec: 'Structure', d: 'Security light, solar powered', u: 'each', r: 5400, k: 3900, c: { SO: 'N', SI: 'N', TK: 'A' } },
+  { id: 'S04', t: 'STR', sec: 'Structure', d: 'Climbing safety system (fall arrest)', u: 'm', auto: 'perm', r: 310, k: 225, c: { SO: 'S', SI: 'N', TK: 'N' } },
+  { id: 'S05', t: 'STR', sec: 'Structure', d: 'Access ladder, galvanised', u: 'm', auto: 'perm', r: 260, k: 180, c: { SO: 'S', SI: 'S', TK: 'N' } },
+  { id: 'S06', t: 'STR', sec: 'Structure', d: 'Equipment mounting bracket', u: 'each', r: 1850, k: 1300, c: { SO: 'S', SI: 'S', TK: 'S' } },
+  { id: 'S07', t: 'STR', sec: 'Structure', d: 'Lightning protection and earthing kit', u: 'set', r: 4200, k: 3000, c: { SO: 'N', SI: 'A', TK: 'A' } },
+  { id: 'S10', t: 'STR', sec: 'Civil works', d: 'Reinforced concrete foundation', u: 'm³', auto: 'conc', c: { SO: 'X', SI: 'N', TK: 'A' } },
+  { id: 'S11', t: 'STR', sec: 'Civil works', d: 'Geotechnical investigation', u: 'each', r: 14500, k: 11000, c: { SO: 'X', SI: 'S', TK: 'N' } },
+  { id: 'S12', t: 'STR', sec: 'Civil works', d: 'Site clearing and levelling', u: 'm²', r: 45, k: 30, q: 100, c: { SO: 'X', SI: 'S', TK: 'A' } },
+  { id: 'S20', t: 'STR', sec: 'Installation', d: 'Erection of structure', u: 'm', auto: 'inst', c: { SO: 'X', SI: 'A', TK: 'A' } },
+  { id: 'S21', t: 'STR', sec: 'Installation', d: 'Crane hire', u: 'day', r: 18500, k: 15200, c: { SO: 'X', SI: 'N', TK: 'N' } },
+  { id: 'S22', t: 'STR', sec: 'Installation', d: 'Transport to site', u: 'km', r: 38, k: 27, q: 250, c: { SO: 'N', SI: 'A', TK: 'A' } },
+  { id: 'S23', t: 'STR', sec: 'Installation', d: 'Health and safety file', u: 'each', r: 3500, k: 1800, c: { SO: 'X', SI: 'A', TK: 'A' } },
+  { id: 'F01', t: 'FEN', sec: 'Fencing', d: 'Palisade fence, 2.4 m high, galvanised', u: 'm', len: 1, r: 1150, k: 820, c: 'A' },
+  { id: 'F02', t: 'FEN', sec: 'Fencing', d: 'Double swing gate, 4 m', u: 'each', r: 16800, k: 12400, c: 'A' },
+  { id: 'F03', t: 'FEN', sec: 'Fencing', d: 'Razor wire on fence top', u: 'm', len: 1, r: 95, k: 60, c: 'N' },
+  { id: 'F04', t: 'FEN', sec: 'Fencing', d: 'Electric fence energiser and strands', u: 'm', len: 1, r: 240, k: 170, c: 'S' },
+  { id: 'F05', t: 'FEN', sec: 'Fencing', d: 'Installation of fence', u: 'm', len: 1, r: 210, k: 150, c: 'A' },
+  { id: 'R01', t: 'REM', sec: 'Removal', d: 'Dismantling of existing structure', u: 'each', r: 32000, k: 24000, c: 'A' },
+  { id: 'R02', t: 'REM', sec: 'Removal', d: 'Demolition of foundation to 500 mm below ground', u: 'each', r: 12500, k: 9000, c: 'N' },
+  { id: 'R03', t: 'REM', sec: 'Removal', d: 'Scrap steel credit', u: 'kg', r: -3.5, k: 0, q: 2000, c: 'S' },
+  { id: 'R04', t: 'REM', sec: 'Removal', d: 'Site rehabilitation', u: 'each', r: 6500, k: 4500, c: 'N' },
+  { id: 'E01', t: 'ENG', sec: 'Engineering', d: 'Structural design and drawings', u: 'each', r: 18500, k: 9500, c: 'A' },
+  { id: 'E02', t: 'ENG', sec: 'Engineering', d: 'Site survey and report', u: 'each', r: 7800, k: 4200, c: 'N' },
+  { id: 'E03', t: 'ENG', sec: 'Engineering', d: 'Structural capacity assessment', u: 'each', r: 12500, k: 6800, c: 'S' },
+  { id: 'E04', t: 'ENG', sec: 'Engineering', d: 'Engineer site visit', u: 'hour', r: 1250, k: 700, q: 4, c: 'S' },
+  { id: 'P01', t: 'PRT', sec: 'Parts', d: 'Galvanised bolt set M16', u: 'set', r: 85, k: 52, q: 20, c: 'N' },
+  { id: 'P02', t: 'PRT', sec: 'Parts', d: 'Replacement climbing rung', u: 'each', r: 140, k: 88, c: 'S' },
+  { id: 'P03', t: 'PRT', sec: 'Parts', d: 'Cold galvanising spray', u: 'can', r: 165, k: 110, c: 'S' },
+  { id: 'P04', t: 'PRT', sec: 'Parts', d: 'Courier delivery', u: 'each', r: 450, k: 320, c: 'N' }];
+const RATES = { steelSell: 42, steelCost: 31.5, concSell: 3200, concCost: 2450, instCostPct: 70 };
+const TERMS = [
+  { id: 'T1', d: 'Prices are valid for {valid} days from the quotation date.', on: true },
+  { id: 'T2', d: 'Delivery lead time is 6 to 8 weeks from receipt of order and approved drawings.', on: true },
+  { id: 'T3', d: 'Payment: 30 days from date of invoice, subject to credit approval.', on: true },
+  { id: 'T4', d: 'A 50% deposit is required with order for cash customers.' },
+  { id: 'T5', d: 'Site access, power and water to be provided by the client.' },
+  { id: 'T6', d: 'Excludes any permits, approvals or wayleave applications.' },
+  { id: 'T7', d: 'Excludes rock excavation, which will be charged at cost plus handling if encountered.' }];
+const CLS = { A: ['ALWAYS', 'p-al'], N: ['NORMALLY', 'p-no'], S: ['SOMETIMES', 'p-so'], X: ['NEVER', 'p-ne'] };
+const STATUSES = ['Draft', 'Quoted', 'Won', 'Lost'];
+const STEPS = ['Project', 'Configuration', 'Items', 'Pricing', 'Review', 'Quotation'];
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const toC = x => { const n = Number(x) || 0; return Math.round(n * 100 + (n < 0 ? -1e-9 : 1e-9)); };
+const money = c => { const neg = c < 0, a = Math.abs(c); return (neg ? '−' : '') + store.set.cur + ' ' + String(Math.floor(a / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + '.' + String(a % 100).padStart(2, '0'); };
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const longDate = s => { if (!s) return ''; const [y, m, d] = s.split('-').map(Number); return d + ' ' + ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1] + ' ' + y; };
+const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2200); };
+let onYes = null;
+const ask = (title, body, fn) => { $('#mt').textContent = title; $('#mb').textContent = body; onYes = fn; $('#modal').classList.add('on'); $('#myes').focus(); };
+const closeAsk = () => { $('#modal').classList.remove('on'); onYes = null; };
+
+/* ---------- storage ---------- */
+const KEY = 'portfolio-quoting-demo-v1';
+let storageOk = true;
+const DEF_SET = { company: 'Example Manufacturing Group', tagline: 'Steel structures · site works · engineering', cur: 'R', vat: 15, valid: 30, prefix: 'EMG-', target: 25, nextNo: 1001 };
+let store = { quotes: [], pb: {}, set: { ...DEF_SET }, lastBackup: null };
+try { const raw = localStorage.getItem(KEY); if (raw) { const s = JSON.parse(raw); store = { ...store, ...s, set: { ...DEF_SET, ...(s.set || {}) } }; } } catch (e) { storageOk = false; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); storageOk = true; } catch (e) { storageOk = false; } };
+
+/* ---------- engine ---------- */
+const itemRate = it => store.pb[it.id] ? store.pb[it.id].r : it.r;
+const itemCost = it => store.pb[it.id] ? store.pb[it.id].k : it.k;
+const itemById = id => ITEMS.find(i => i.id === id);
+function calcStructure(q) {
+  const s = STRUCTS[q.struct] || STRUCTS.LAT, h = Number(q.height) || 0;
+  const kgPerM = s.base + s.k * h, mass = Math.round(kgPerM * h), conc = Math.round((s.fA * h + s.fB) * 10) / 10;
+  return { s, h, kgPerM, mass, conc, steelSell: Math.round(mass * RATES.steelSell), steelCost: Math.round(mass * RATES.steelCost),
+    instRate: s.inst, instCost: Math.round(s.inst * RATES.instCostPct) / 100 };
+}
+function clsOf(it, q) { return typeof it.c === 'string' ? it.c : (it.c[q.scope] || 'S'); }
+function autoLine(l, q) {
+  const it = itemById(l.itemId); if (!it || !it.auto || l.edited) return;
+  const c = calcStructure(q);
+  if (it.auto === 'steel') { l.desc = `Supply of ${c.h} m galvanised ${c.s.label.toLowerCase()} (est. ${c.mass.toLocaleString('en')} kg)`; l.qty = 1; l.rate = c.steelSell; l.cost = c.steelCost; }
+  if (it.auto === 'conc') { l.qty = c.conc; l.rate = RATES.concSell; l.cost = RATES.concCost; }
+  if (it.auto === 'inst') { l.desc = `Erection of ${c.h} m ${c.s.label.toLowerCase()}`; l.qty = c.h; l.rate = c.instRate; l.cost = c.instCost; }
+  if (it.auto === 'perm') { l.qty = c.h; }
+}
+function makeLine(it, q) {
+  const cl = clsOf(it, q);
+  const l = { id: uid('L'), itemId: it.id, sec: it.sec, desc: it.d, unit: it.u, qty: it.len ? (Number(q.fenceLen) || 1) : (it.q || 1), rate: itemRate(it) || 0, cost: itemCost(it) ?? '', include: cl === 'A' || cl === 'N', incl: false, cls: cl, edited: false };
+  autoLine(l, q); return l;
+}
+function applyConfig(q) {
+  const keep = {}; q.lines.forEach(l => { if (l.itemId) keep[l.itemId] = l; });
+  const fresh = ITEMS.filter(i => i.t === q.type).map(it => { const n = makeLine(it, q), o = keep[it.id]; if (o && o.touched) return { ...n, ...o, cls: n.cls }; return n; });
+  q.lines = fresh.concat(q.lines.filter(l => l.manual));
+}
+const lineC = l => (!l.include || l.incl) ? 0 : Math.round((Number(l.qty) || 0) * toC(l.rate));
+const costC = l => (!l.include || l.cost === '' || l.cost == null) ? 0 : Math.round((Number(l.qty) || 0) * toC(l.cost));
+function calc(q) {
+  let sub = 0, cost = 0, rev = 0;
+  q.lines.forEach(l => { const a = lineC(l); sub += a; if (l.include && l.cost !== '' && l.cost != null) { cost += costC(l); rev += a; } });
+  const disc = Math.round(sub * (Number(q.disc) || 0) / 100), net = sub - disc, vat = Math.round(net * (Number(q.vat) || 0) / 100);
+  const discCosted = Math.round(rev * (Number(q.disc) || 0) / 100), mg = rev ? rev - discCosted - cost : null;
+  return { sub, disc, net, vat, total: net + vat, cost, margin: mg, mpct: rev ? mg / (rev - discCosted) * 100 : null };
+}
+function validate(q) {
+  const E = [], W = [], I = [], H = q.h;
+  [['customer', 'Customer'], ['contact', 'Contact person'], ['no', 'Quotation number'], ['date', 'Quotation date'], ['prep', 'Prepared by']].forEach(([k, n]) => { if (!String(H[k] || '').trim()) E.push({ m: n + ' is missing.', s: 1, f: k }); });
+  if (['STR', 'FEN', 'REM'].includes(q.type) && !String(H.site || '').trim()) E.push({ m: 'Site name is required for site work.', s: 1, f: 'site' });
+  if (!q.type) E.push({ m: 'Choose a quote type and configuration.', s: 2 });
+  if (q.type === 'STR' && !(Number(q.height) > 0)) E.push({ m: 'Structure height is missing.', s: 2 });
+  if (q.type === 'FEN' && !(Number(q.fenceLen) > 0)) E.push({ m: 'Fence length is missing.', s: 2 });
+  const inc = q.lines.filter(l => l.include);
+  if (q.type && !inc.length) E.push({ m: 'No items are selected.', s: 3 });
+  inc.forEach(l => {
+    if (!(Number(l.qty) > 0)) E.push({ m: `"${l.desc}" has no quantity.`, s: 3, l: l.id });
+    else if (!l.incl && !Number(l.rate)) E.push({ m: `"${l.desc}" has no rate. Enter one or mark it Included.`, s: 3, l: l.id });
+    if (!l.incl && l.cost !== '' && Number(l.rate) > 0 && toC(l.rate) < toC(l.cost)) W.push({ m: `"${l.desc}" is priced below cost (${money(toC(l.rate))} vs cost ${money(toC(l.cost))}).`, s: 4, l: l.id });
+  });
+  q.lines.filter(l => !l.include && l.cls === 'A').forEach(l => W.push({ m: `"${l.desc}" was always included in similar past quotes but is unticked.`, s: 3, l: l.id }));
+  if (Number(q.vat) !== Number(store.set.vat)) W.push({ m: `VAT is ${q.vat}%, not the standard ${store.set.vat}%. Confirm this is approved.`, s: 4 });
+  if (Number(q.disc) > 10) W.push({ m: `Discount of ${q.disc}% is above 10%. Confirm approval.`, s: 4 });
+  const t = calc(q); if (t.mpct != null && t.mpct < store.set.target) W.push({ m: `Margin is ${t.mpct.toFixed(1)}%, below the ${store.set.target}% target.`, s: 4 });
+  if (!q.terms.length) W.push({ m: 'No terms are selected for the customer quotation.', s: 4 });
+  const uncosted = inc.filter(l => l.cost === '' || l.cost == null).length; if (uncosted) I.push({ m: `${uncosted} selected line(s) have no internal cost, so margin excludes them.`, s: 4 });
+  return { E, W, I };
+}
+function newQuote() {
+  const s = store.set; const q = { id: uid('Q'), created: new Date().toISOString(), updated: new Date().toISOString(), status: 'Draft',
+    h: { no: s.prefix + s.nextNo, date: today(), prep: PREPARERS[0] }, type: '', struct: 'LAT', scope: 'SI', height: 12, fenceLen: '', lines: [], vat: s.vat, disc: 0,
+    terms: TERMS.filter(t => t.on).map(t => t.id), custNotes: '', intNotes: '', ack: false };
+  s.nextNo++; return q;
+}
+function seed() {
+  const mk = (h, type, o, status) => { const q = newQuote(); Object.assign(q.h, h); Object.assign(q, o, { type, status }); applyConfig(q); return q; };
+  const a = mk({ customer: 'Northwind Traders', contact: 'Alex Sample', site: 'Hilltop Depot 04', project: 'Water storage upgrade, phase 2', desc: 'Supply and install a 12 m elevated water tank stand on a new site.' }, 'STR', { struct: 'LAT', scope: 'SI', height: 12 }, 'Quoted');
+  const b = mk({ customer: 'Fabrikam Utilities', contact: 'Casey Demo', site: 'Depot North', desc: 'Perimeter security fencing.' }, 'FEN', { fenceLen: 180 }, 'Won');
+  const c = mk({ customer: 'Contoso Farms', contact: 'Sam Placeholder', site: 'Riverside Packhouse' }, 'ENG', {}, 'Draft');
+  c.lines.find(l => l.itemId === 'E03').include = true;
+  store.quotes.push(a, b, c); save();
+}
+if (!store.quotes.length && !store.seeded) { store.seeded = true; seed(); }
+
+/* ---------- state ---------- */
+const S = { view: 'dash', cur: null, step: 1, tab: 'cust', filter: 'all', pbq: '' };
+const cur = () => store.quotes.find(q => q.id === S.cur);
+const touch = q => { q.updated = new Date().toISOString(); save(); };
+function stepState(q) {
+  const v = validate(q);
+  return [v.E.some(e => e.s === 1) ? 'bad' : 'done', !q.type ? '' : v.E.some(e => e.s === 2) ? 'bad' : 'done', !q.type ? '' : v.E.some(e => e.s === 3) ? 'bad' : 'done', q.type ? 'done' : '', v.E.length ? 'bad' : q.type ? 'done' : '', ''];
+}
+
+/* ---------- views ---------- */
+function nav() {
+  const q = cur(), items = [['dash', 'Dashboard'], ['wiz', q ? 'Current quotation' : 'Quotation'], ['pb', 'Price book'], ['set', 'Settings']];
+  $('#side').innerHTML = `<div class="brand"><b>${esc(store.set.company)}</b><span>Quoting &amp; estimating</span></div>` +
+    items.map(([k, l]) => `<button data-nav="${k}" ${S.view === k ? 'aria-current="page"' : ''}>${l}</button>`).join('') +
+    `<button class="new" data-act="new">+ New quotation</button><div class="foot"><a href="index.html" style="color:inherit;font-weight:700;text-decoration:underline">← Back to portfolio</a><br><br>v${APP_VERSION}<br>Portfolio demo. All data is fictional.</div>`;
+}
+const strip = (t, p) => `<div class="strip"><h1>${t}</h1>${p ? `<p>${p}</p>` : ''}</div>`;
+const demoLine = '<p class="demo">Portfolio prototype. Company, customers, items and rates are fictional sample data.</p>';
+const storeWarn = () => storageOk ? '' : '<div class="note err">This browser is not saving drafts. Copy a backup from Settings before you close the page.</div>';
+function vDash() {
+  const qs = store.quotes.slice().sort((a, b) => b.updated.localeCompare(a.updated));
+  const quoted = qs.filter(q => q.status !== 'Draft'), won = qs.filter(q => q.status === 'Won'), decided = qs.filter(q => q.status === 'Won' || q.status === 'Lost');
+  const pipe = qs.filter(q => q.status === 'Quoted').reduce((s, q) => s + calc(q).total, 0);
+  const ms = qs.map(q => calc(q).mpct).filter(x => x != null), avg = ms.length ? ms.reduce((a, b) => a + b, 0) / ms.length : null;
+  const rows = qs.map(q => { const t = calc(q), v = validate(q); return `<tr><td><b>${esc(q.h.no)}</b><small>${esc(q.h.site || q.h.project || '')}</small></td><td>${esc(q.h.customer || '—')}</td><td>${esc(TYPES[q.type] || '—')}<small>${q.type === 'STR' ? esc(STRUCTS[q.struct].label + ', ' + q.height + ' m, ' + SCOPES[q.scope]) : q.type === 'FEN' ? esc((q.fenceLen || '?') + ' m') : ''}</small></td>
+    <td class="num">${money(t.total)}</td><td>${v.E.length ? `<span class="pill p-err">${v.E.length} error${v.E.length > 1 ? 's' : ''}</span>` : v.W.length ? `<span class="pill p-so">${v.W.length} warning${v.W.length > 1 ? 's' : ''}</span>` : '<span class="pill p-al">Clean</span>'}</td><td>${esc(q.status)}</td>
+    <td class="num"><button class="sm" data-act="open" data-id="${q.id}">Open</button> <button class="sm sec" data-act="dup" data-id="${q.id}">Duplicate</button> <button class="sm dng" data-act="del" data-id="${q.id}" aria-label="Delete ${esc(q.h.no)}">Delete</button></td></tr>`; }).join('');
+  return strip('Dashboard', `${qs.length} quotation${qs.length === 1 ? '' : 's'} · ${money(pipe)} awaiting a decision`) + `<div class="wrap">${storeWarn()}${demoLine}
+  <div class="tiles"><div class="tile"><b>${money(pipe)}</b><span>Open pipeline (status Quoted, incl. VAT)</span></div><div class="tile"><b>${quoted.length}</b><span>Sent to customers</span></div>
+  <div class="tile"><b>${decided.length ? Math.round(won.length / decided.length * 100) + '%' : '—'}</b><span>Win rate (won ÷ decided)</span></div><div class="tile"><b>${avg == null ? '—' : avg.toFixed(1) + '%'}</b><span>Average margin on costed lines</span></div></div>
+  <div class="card"><div class="row"><h2 style="margin:0">Quotations</h2><span class="sp"></span><button data-act="new">+ New quotation</button></div>
+  ${rows ? `<div class="scroll" style="margin-top:10px"><table><thead><tr><th>Quote</th><th>Customer</th><th>Configuration</th><th class="num">Total incl. VAT</th><th>Checks</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="hint">No quotations yet. Start one with New quotation.</p>'}</div></div>`;
+}
+function fld(label, key, q, o = {}) {
+  const v = q.h[key] || '', bad = o.req && !String(v).trim() ? ' bad' : '', r = o.req ? ' <span class="req">*</span>' : '';
+  if (o.opts) return `<div class="${o.cls || ''}"><label for="h_${key}">${label}${r}</label><select id="h_${key}" data-h="${key}" class="${bad}"><option value="">Select…</option>${o.opts.map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div>`;
+  if (o.ta) return `<div class="${o.cls || ''}"><label for="h_${key}">${label}</label><textarea id="h_${key}" data-h="${key}">${esc(v)}</textarea>${o.hint ? `<p class="hint">${o.hint}</p>` : ''}</div>`;
+  return `<div class="${o.cls || ''}"><label for="h_${key}">${label}${r}</label><input id="h_${key}" data-h="${key}" type="${o.type || 'text'}" value="${esc(v)}" class="${bad}" ${o.list ? `list="${o.list}"` : ''}>${o.hint ? `<p class="hint">${o.hint}</p>` : ''}</div>`;
+}
+function stp1(q) {
+  const c = CUSTOMERS.find(x => x.name === q.h.customer);
+  return `<div class="card"><h2>Project information</h2><div class="grid">
+  ${fld('Customer', 'customer', q, { req: 1, list: 'custs', hint: 'Pick a listed customer or type a new one.' })}<datalist id="custs">${CUSTOMERS.map(c => `<option value="${esc(c.name)}">`).join('')}</datalist>
+  ${c ? fld('Contact person', 'contact', q, { req: 1, opts: c.contacts }) : fld('Contact person', 'contact', q, { req: 1 })}
+  ${fld('Quotation number', 'no', q, { req: 1 })}${fld('Quotation date', 'date', q, { req: 1, type: 'date' })}
+  ${fld('Project name', 'project', q)}${fld('Site name', 'site', q, { req: ['STR', 'FEN', 'REM'].includes(q.type) })}${fld('Prepared by', 'prep', q, { req: 1, opts: PREPARERS })}${fld('Customer VAT number', 'cvat', q)}
+  ${fld('Customer address', 'addr', q, { ta: 1, cls: 's2' })}${fld('Project description', 'desc', q, { ta: 1, cls: 's2', hint: 'Prints on the customer quotation.' })}</div>
+  <p class="hint">Fields marked <span class="req">*</span> must be filled before the customer quotation can be issued.</p></div>`;
+}
+function stp2(q) {
+  const typeBtns = Object.entries(TYPES).map(([k, l]) => `<button data-type="${k}" aria-pressed="${q.type === k}">${l}<small>${ITEMS.filter(i => i.t === k).length} catalogue items</small></button>`).join('');
+  let extra = '';
+  if (q.type === 'STR') {
+    const c = calcStructure(q);
+    extra = `<h3>Structure</h3><div class="grid g3"><div><label for="st">Structure type</label><select id="st" data-q="struct">${Object.entries(STRUCTS).map(([k, s]) => `<option value="${k}" ${q.struct === k ? 'selected' : ''}>${s.label}</option>`).join('')}</select></div>
+    <div><label for="sc">Scope</label><select id="sc" data-q="scope">${Object.entries(SCOPES).map(([k, s]) => `<option value="${k}" ${q.scope === k ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+    <div><label for="ht">Height (m) <span class="req">*</span></label><input id="ht" type="number" min="3" max="40" step="1" data-q="height" value="${esc(q.height)}"></div></div>
+    <div class="calc" style="margin-top:12px" id="calcbox">${calcBox(c)}</div>`;
+  } else if (q.type === 'FEN') extra = `<h3>Fence</h3><div class="grid"><div><label for="fl">Fence length (m) <span class="req">*</span></label><input id="fl" type="number" min="1" step="1" data-q="fenceLen" value="${esc(q.fenceLen)}"></div></div><p class="hint">Per-metre lines take this length as their quantity.</p>`;
+  return `<div class="card"><h2>Quote type</h2><div class="cfg">${typeBtns}</div>${extra}
+  ${q.type ? '<p class="hint" style="margin-top:12px">Changing the type or scope re-suggests items. Lines you have edited and manual lines are kept.</p>' : ''}</div>`;
+}
+function calcBox(c) {
+  return `<b>Estimate workings</b> <span class="hint">(fictional formulas)</span><div class="grid" style="margin-top:8px">
+  <div><div class="w">Mass per metre</div>${c.s.base} + ${c.s.k} × ${c.h} = <b>${c.kgPerM.toFixed(1)} kg/m</b></div>
+  <div><div class="w">Steel mass</div>${c.kgPerM.toFixed(1)} × ${c.h} m = <b>${c.mass.toLocaleString('en')} kg</b></div>
+  <div><div class="w">Steel price</div>${c.mass.toLocaleString('en')} kg × ${money(toC(RATES.steelSell))} = <b>${money(toC(c.steelSell))}</b></div>
+  <div><div class="w">Foundation</div>${c.s.fA} × ${c.h} + ${c.s.fB} = <b>${c.conc} m³</b></div></div>`;
+}
+function lineRow(l, q) {
+  const cl = l.manual ? ['MANUAL', 'p-man'] : CLS[l.cls] || ['—', 'p-ne'];
+  return `<tr id="row-${l.id}" class="${l.include ? '' : 'off'}"><td><input type="checkbox" data-l="${l.id}" data-k="include" ${l.include ? 'checked' : ''} aria-label="Include ${esc(l.desc)}"></td>
+  <td style="min-width:240px"><input class="desc" data-l="${l.id}" data-k="desc" value="${esc(l.desc)}" aria-label="Description"></td><td><span class="pill ${cl[1]}">${cl[0]}</span></td>
+  <td style="width:90px"><input type="number" step="any" data-l="${l.id}" data-k="qty" value="${esc(l.qty)}" aria-label="Quantity"></td><td>${esc(l.unit)}</td>
+  <td style="width:120px"><input type="number" step="any" data-l="${l.id}" data-k="rate" value="${esc(l.rate)}" aria-label="Rate" ${l.incl ? 'disabled' : ''}></td>
+  <td><label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400"><input type="checkbox" data-l="${l.id}" data-k="incl" ${l.incl ? 'checked' : ''}>Incl.</label></td>
+  <td class="num" id="amt-${l.id}">${l.incl && l.include ? 'Included' : money(lineC(l))}</td>${l.manual ? `<td><button class="sm dng" data-act="rmline" data-id="${l.id}" aria-label="Remove line">✕</button></td>` : '<td></td>'}</tr>`;
+}
+function totalsCard(q) {
+  const t = calc(q);
+  return `<div class="card totals" id="totals"><div class="hint">Total incl. VAT</div><div class="big">${money(t.total)}</div>
+  <div class="kv"><span>Subtotal</span><span class="num">${money(t.sub)}</span></div>${t.disc ? `<div class="kv"><span>Discount ${q.disc}%</span><span class="num">−${money(t.disc).replace('−', '')}</span></div>` : ''}
+  <div class="kv"><span>VAT ${q.vat}%</span><span class="num">${money(t.vat)}</span></div>
+  <div class="kv"><span>Internal margin</span><span class="num" style="color:${t.mpct != null && t.mpct < store.set.target ? 'var(--err)' : 'var(--ok)'}">${t.mpct == null ? '—' : t.mpct.toFixed(1) + '%'}</span></div>
+  <p class="hint" style="margin:8px 0 0">${q.lines.filter(l => l.include).length} of ${q.lines.length} lines selected</p></div>`;
+}
+function stp3(q) {
+  if (!q.type) return `<div class="card"><h2>Items</h2><div class="note">Choose a quote type in step 2 to get suggested items.</div><button data-step="2">Go to step 2</button></div>`;
+  const f = S.filter, vis = q.lines.filter(l => f === 'all' || (f === 'sel' ? l.include : f === 'sug' ? (l.cls === 'A' || l.cls === 'N') : l.cls === 'S'));
+  const secs = []; vis.forEach(l => { let g = secs.find(x => x.n === l.sec); if (!g) secs.push(g = { n: l.sec, ls: [] }); g.ls.push(l); });
+  return `<div class="split"><div class="card"><div class="row"><h2 style="margin:0">Suggested items</h2><span class="sp"></span>
+  <select data-filter style="width:auto" aria-label="Filter lines">${[['all', 'All lines'], ['sel', 'Selected'], ['sug', 'Always / normally'], ['opt', 'Sometimes']].map(([k, l]) => `<option value="${k}" ${f === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+  <button class="sec" data-act="addline">+ Manual line</button></div>
+  <p class="hint">Pills show how often each item appeared in similar sample quotes. They guide; they never decide. Always and normally items start ticked.</p>
+  <div class="scroll"><table class="items"><thead><tr><th></th><th>Description</th><th>History</th><th>Qty</th><th>Unit</th><th>Rate</th><th></th><th class="num">Amount</th><th></th></tr></thead>
+  <tbody>${secs.map(g => `<tr class="sec"><td colspan="9">${esc(g.n)}</td></tr>` + g.ls.map(l => lineRow(l, q)).join('')).join('') || '<tr><td colspan="9" class="hint">No lines match this filter.</td></tr>'}</tbody></table></div></div>${totalsCard(q)}</div>`;
+}
+function stp4(q) {
+  const inc = q.lines.filter(l => l.include);
+  return `<div class="split"><div><div class="card"><h2>Pricing</h2><div class="grid g2"><div><label for="vat">VAT rate (%)</label><input id="vat" type="number" min="0" max="100" step="any" data-q="vat" value="${esc(q.vat)}"><p class="hint">Standard is ${store.set.vat}%.</p></div>
+  <div><label for="disc">Discount (% of subtotal, before VAT)</label><input id="disc" type="number" min="0" max="100" step="any" data-q="disc" value="${esc(q.disc)}"><p class="hint">Shown as a separate line on the quotation.</p></div></div>
+  <h3>Internal cost and margin <span class="pill p-err">internal only, never printed</span></h3>
+  <div class="scroll"><table><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Sell rate</th><th>Unit cost</th><th class="num">Line margin</th></tr></thead><tbody>
+  ${inc.map(l => { const a = lineC(l), c = costC(l), m = a && l.cost !== '' ? ((a - c) / a * 100) : null; return `<tr><td>${esc(l.desc)}</td><td class="num">${esc(l.qty)}</td><td class="num">${l.incl ? 'Included' : money(toC(l.rate))}</td>
+  <td style="width:130px"><input type="number" step="any" data-l="${l.id}" data-k="cost" value="${esc(l.cost)}" aria-label="Unit cost"></td><td class="num" id="mg-${l.id}" style="color:${m != null && m < store.set.target ? 'var(--err)' : 'inherit'}">${m == null ? '—' : m.toFixed(1) + '%'}</td></tr>`; }).join('') || '<tr><td colspan="5" class="hint">No items selected.</td></tr>'}</tbody></table></div></div>
+  <div class="card"><h2>Terms and exclusions</h2><p class="hint">Only ticked terms print on the customer quotation.</p>
+  ${TERMS.map(t => `<div class="termrow"><input type="checkbox" id="t_${t.id}" data-term="${t.id}" ${q.terms.includes(t.id) ? 'checked' : ''}><label for="t_${t.id}">${esc(t.d.replace('{valid}', store.set.valid))}</label></div>`).join('')}
+  <div class="grid g2" style="margin-top:12px"><div><label for="cn">Note to customer (prints)</label><textarea id="cn" data-q="custNotes">${esc(q.custNotes)}</textarea></div><div><label for="inn">Internal note (never prints)</label><textarea id="inn" data-q="intNotes">${esc(q.intNotes)}</textarea></div></div></div></div>${totalsCard(q)}</div>`;
+}
+function stp5(q) {
+  const v = validate(q), list = (a, cls, tag) => a.map(i => `<div class="issue"><span class="pill ${cls}">${tag}</span><div style="flex:1">${esc(i.m)}</div><button class="sm sec" data-goto="${i.s}" ${i.l ? `data-line="${i.l}"` : ''}>Go to step ${i.s}</button></div>`).join('');
+  return `<div class="card"><h2>Review and checks</h2><div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="tile"><b style="color:var(--err)">${v.E.length}</b><span>Blocking errors</span></div><div class="tile"><b style="color:var(--warn)">${v.W.length}</b><span>Warnings</span></div><div class="tile"><b>${v.I.length}</b><span>Notes</span></div></div>
+  ${!v.E.length && !v.W.length ? '<div class="note ok">No issues found. Read the quotation through once before issuing it.</div>' : ''}${v.E.length ? '<div class="note err">Fix blocking errors before the customer quotation can be printed or copied.</div>' : ''}
+  ${list(v.E, 'p-err', 'ERROR')}${list(v.W, 'p-so', 'WARNING')}${list(v.I, 'p-ne', 'NOTE')}
+  ${v.W.length && !v.E.length ? `<label style="display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--ink)"><input type="checkbox" data-q="ack" ${q.ack ? 'checked' : ''}> I have reviewed these warnings</label>` : ''}</div>`;
+}
+/* customer document: built only from whitelisted fields, never from costs, classes or internal notes */
+function customerDoc(q) {
+  const t = calc(q), H = q.h, s = store.set, inc = q.lines.filter(l => l.include);
+  const secs = []; inc.forEach(l => { let g = secs.find(x => x.n === l.sec); if (!g) secs.push(g = { n: l.sec, ls: [] }); g.ls.push(l); });
+  return `<div class="doc" id="custdoc"><div class="dochead"><div><h3>${esc(s.company)}</h3><div class="muted">${esc(s.tagline)}</div></div><div style="text-align:right"><b style="font-size:18px">QUOTATION</b><br>${esc(H.no)}<br>${esc(longDate(H.date))}</div></div>
+  <div class="grid g2" style="margin-bottom:14px"><div><b>To:</b> ${esc(H.customer)}<br>Attention: ${esc(H.contact)}${H.addr ? '<br>' + esc(H.addr).replace(/\n/g, '<br>') : ''}${H.cvat ? '<br>VAT no. ' + esc(H.cvat) : ''}</div>
+  <div>${H.project ? '<b>Project:</b> ' + esc(H.project) + '<br>' : ''}${H.site ? '<b>Site:</b> ' + esc(H.site) + '<br>' : ''}<b>Prepared by:</b> ${esc(H.prep)}</div></div>
+  ${H.desc ? `<p>${esc(H.desc)}</p>` : ''}
+  <table><thead><tr><th>Description</th><th class="num">Qty</th><th>Unit</th><th class="num">Rate</th><th class="num">Amount</th></tr></thead><tbody>
+  ${secs.map(g => `<tr><td colspan="5" style="font-weight:700;background:#f2f4fa">${esc(g.n)}</td></tr>` + g.ls.map(l => `<tr><td>${esc(l.desc)}</td><td class="num">${esc(l.qty)}</td><td>${esc(l.unit)}</td><td class="num">${l.incl ? '' : money(toC(l.rate))}</td><td class="num">${l.incl ? 'Included' : money(lineC(l))}</td></tr>`).join('')).join('')}
+  <tr><td colspan="4" class="num">Subtotal</td><td class="num">${money(t.sub)}</td></tr>${t.disc ? `<tr><td colspan="4" class="num">Discount (${esc(q.disc)}%)</td><td class="num">−${money(t.disc).replace('−', '')}</td></tr>` : ''}
+  <tr><td colspan="4" class="num">VAT (${esc(q.vat)}%)</td><td class="num">${money(t.vat)}</td></tr><tr><td colspan="4" class="num"><b>Total</b></td><td class="num"><b>${money(t.total)}</b></td></tr></tbody></table>
+  ${q.custNotes ? `<p>${esc(q.custNotes)}</p>` : ''}${q.terms.length ? `<h4>Terms and conditions</h4><ol>${TERMS.filter(x => q.terms.includes(x.id)).map(x => `<li>${esc(x.d.replace('{valid}', s.valid))}</li>`).join('')}</ol>` : ''}
+  <p class="muted" style="font-size:12px;margin-top:20px">Sample document generated by a portfolio prototype. Fictional company and data.</p></div>`;
+}
+function internalDoc(q) {
+  const t = calc(q);
+  return `<div class="doc"><div class="dochead"><div><h3>Internal estimate</h3><div class="muted">${esc(q.h.no)} · ${esc(q.h.customer)} · not for the customer</div></div><div style="text-align:right">Margin<br><b style="font-size:20px">${t.mpct == null ? '—' : t.mpct.toFixed(1) + '%'}</b></div></div>
+  <table><thead><tr><th>Line</th><th>History</th><th class="num">Qty</th><th class="num">Sell</th><th class="num">Cost</th><th class="num">Amount</th><th class="num">Cost total</th></tr></thead><tbody>
+  ${q.lines.filter(l => l.include).map(l => `<tr><td>${esc(l.desc)}</td><td>${l.manual ? 'MANUAL' : (CLS[l.cls] || ['—'])[0]}</td><td class="num">${esc(l.qty)}</td><td class="num">${l.incl ? 'Incl.' : money(toC(l.rate))}</td><td class="num">${l.cost === '' ? '—' : money(toC(l.cost))}</td><td class="num">${money(lineC(l))}</td><td class="num">${money(costC(l))}</td></tr>`).join('')}
+  <tr><td colspan="5" class="num">Net of discount</td><td class="num">${money(t.net)}</td><td class="num">${money(t.cost)}</td></tr></tbody></table>
+  <p><b>Margin on costed lines:</b> ${t.margin == null ? '—' : money(t.margin)}${q.intNotes ? `<br><b>Internal note:</b> ${esc(q.intNotes)}` : ''}</p></div>`;
+}
+function stp6(q) {
+  const v = validate(q), lock = v.E.length > 0 || (v.W.length > 0 && !q.ack);
+  return `<div class="card"><div class="row noprint"><h2 style="margin:0">Quotation</h2><span class="sp"></span><label style="margin:0">Status <select data-q="status" style="width:auto;display:inline-block">${STATUSES.map(s => `<option ${q.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label></div>
+  ${v.E.length ? `<div class="note err noprint" style="margin-top:12px">${v.E.length} blocking error(s). Printing and copying the customer quotation are off until they are fixed. <button class="sm sec" data-step="5">Open checks</button></div>` : lock ? `<div class="note noprint" style="margin-top:12px">${v.W.length} warning(s) not yet acknowledged. <button class="sm sec" data-step="5">Open checks</button></div>` : ''}
+  <div class="row noprint" style="margin:12px 0"><button data-act="print" ${lock && S.tab === 'cust' ? 'disabled' : ''}>Print / save PDF</button><button class="sec" data-act="copycsv" ${lock && S.tab === 'cust' ? 'disabled' : ''}>Copy as CSV</button><button class="sec" data-act="copyjson">Copy quote file (JSON)</button><span class="hint">If printing does nothing in this preview, open the HTML file on its own.</span></div>
+  <div class="tabs noprint" role="tablist"><button role="tab" data-tab="cust" aria-selected="${S.tab === 'cust'}">Customer quotation</button><button role="tab" data-tab="int" aria-selected="${S.tab === 'int'}">Internal estimate</button></div>
+  ${S.tab === 'cust' ? customerDoc(q) : internalDoc(q)}</div>`;
+}
+function vWiz() {
+  const q = cur();
+  if (!q) return strip('Quotation') + `<div class="wrap"><div class="card"><p>No quotation is open.</p><button data-act="new">+ Start a new quotation</button></div></div>`;
+  const ss = stepState(q);
+  return strip(esc(q.h.no || 'New quotation'), esc([q.h.customer || 'No customer yet', TYPES[q.type]].filter(Boolean).join(' · '))) + `<div class="wrap">${storeWarn()}
+  <div class="steps" role="tablist" aria-label="Quotation steps">${STEPS.map((s, i) => `<button role="tab" data-step="${i + 1}" ${S.step === i + 1 ? 'aria-current="step"' : ''}><span class="n ${ss[i]}">${ss[i] === 'done' ? '✓' : ss[i] === 'bad' ? '!' : i + 1}</span>${s}</button>`).join('')}</div>
+  ${[stp1, stp2, stp3, stp4, stp5, stp6][S.step - 1](q)}
+  <div class="row noprint"><button class="sec" data-act="back" ${S.step === 1 ? 'disabled' : ''}>← Back</button><span class="sp"></span><span class="hint">Saved in this browser as you type</span><button data-act="next" ${S.step === 6 ? 'disabled' : ''}>Next →</button></div></div>`;
+}
+function vPb() {
+  const qq = S.pbq.toLowerCase(), its = ITEMS.filter(i => !qq || (i.d + i.sec + TYPES[i.t]).toLowerCase().includes(qq));
+  return strip('Price book', `${ITEMS.length} catalogue items across ${Object.keys(TYPES).length} quote types`) + `<div class="wrap">${demoLine}<div class="card"><div class="row"><input id="pbq" placeholder="Search items" value="${esc(S.pbq)}" style="max-width:320px" aria-label="Search items"><span class="sp"></span><button class="sec" data-act="pbreset">Reset all rates</button></div>
+  <p class="hint">Edits apply to new lines on new or re-configured quotes. Calculated items take their rates from the structure calculator: steel ${money(toC(RATES.steelSell))}/kg sell, ${money(toC(RATES.steelCost))}/kg cost; concrete ${money(toC(RATES.concSell))}/m³.</p>
+  <div class="scroll"><table><thead><tr><th>Item</th><th>Type</th><th>Unit</th><th>Sell rate</th><th>Unit cost</th><th class="num">Margin</th></tr></thead><tbody>
+  ${its.map(i => { const r = itemRate(i), k = itemCost(i), m = i.auto && !i.r ? null : r > 0 ? (r - k) / r * 100 : null; return `<tr><td>${esc(i.d)}${store.pb[i.id] ? ' <span class="pill p-so">edited</span>' : ''}</td><td>${esc(TYPES[i.t])}<small>${esc(i.sec)}</small></td><td>${esc(i.u)}</td>
+  ${i.auto && !i.r ? '<td colspan="2" class="hint">Calculated</td>' : `<td style="width:130px"><input type="number" step="any" data-pb="${i.id}" data-k="r" value="${r}" aria-label="Sell rate"></td><td style="width:130px"><input type="number" step="any" data-pb="${i.id}" data-k="k" value="${k}" aria-label="Unit cost"></td>`}
+  <td class="num">${m == null ? '—' : m.toFixed(1) + '%'}</td></tr>`; }).join('')}</tbody></table></div></div></div>`;
+}
+function vSet() {
+  const s = store.set, f = (l, k, t) => `<div><label for="s_${k}">${l}</label><input id="s_${k}" data-set="${k}" type="${t || 'text'}" value="${esc(s[k])}"></div>`;
+  return strip('Settings') + `<div class="wrap"><div class="card"><h2>Company profile</h2><div class="grid">${f('Company name', 'company')}${f('Tagline on quotations', 'tagline')}${f('Currency symbol', 'cur')}${f('Quote number prefix', 'prefix')}
+  ${f('Standard VAT (%)', 'vat', 'number')}${f('Quote validity (days)', 'valid', 'number')}${f('Margin target (%)', 'target', 'number')}${f('Next quote number', 'nextNo', 'number')}</div></div>
+  <div class="card"><h2>Backup and restore</h2><p>Quotations are kept in this browser only. Copy a backup and keep it somewhere safe; paste it back with Restore.</p>
+  <div class="row"><button data-act="backup">Copy backup (JSON)</button><button class="sec" data-act="import">Restore from file…</button><button class="sec" data-act="restorepaste">Restore from pasted text</button></div>
+  <textarea id="paste" placeholder="Paste a backup here, then press Restore from pasted text" style="margin-top:10px"></textarea>
+  <p class="hint">Last backup: ${store.lastBackup ? esc(longDate(store.lastBackup.slice(0, 10))) : 'never'}.</p></div>
+  <div class="card"><h2>Start over</h2><div class="row"><button class="sec" data-act="reseed">Reload sample quotations</button><button class="dng" data-act="wipe">Delete all quotations</button></div></div></div>`;
+}
+function render(top) {
+  nav(); const y = top ? 0 : window.scrollY;
+  $('#main').innerHTML = S.view === 'dash' ? vDash() : S.view === 'wiz' ? vWiz() : S.view === 'pb' ? vPb() : vSet();
+  window.scrollTo(0, y);
+  if (S.hl) { const r = document.getElementById('row-' + S.hl); if (r) { r.scrollIntoView({ block: 'center' }); r.querySelector('input')?.focus(); } S.hl = null; }
+}
+function live(q) {   // cheap refresh while typing, so focus stays in the field
+  const t = $('#totals'); if (t) t.outerHTML = totalsCard(q);
+  q.lines.forEach(l => { const a = document.getElementById('amt-' + l.id); if (a) a.textContent = l.incl && l.include ? 'Included' : money(lineC(l));
+    const m = document.getElementById('mg-' + l.id); if (m) { const A = lineC(l), C = costC(l); m.textContent = A && l.cost !== '' ? ((A - C) / A * 100).toFixed(1) + '%' : '—'; } });
+  const ss = stepState(q); document.querySelectorAll('.steps .n').forEach((n, i) => { n.className = 'n ' + ss[i]; n.textContent = ss[i] === 'done' ? '✓' : ss[i] === 'bad' ? '!' : i + 1; });
+  const cb = $('#calcbox'); if (cb) cb.innerHTML = calcBox(calcStructure(q));
+}
+const copy = (txt, what) => { const done = () => toast(what + ' copied to the clipboard');
+  try { navigator.clipboard.writeText(txt).then(done, () => fallbackCopy(txt, what)); } catch (e) { fallbackCopy(txt, what); } };
+const fallbackCopy = (txt, what) => { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} ta.remove(); toast(ok ? what + ' copied' : 'Copy was blocked by the browser'); };
+const csvCell = v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
+function quoteCSV(q) {   // customer whitelist only
+  const t = calc(q), r = [['Quotation', q.h.no], ['Date', q.h.date], ['Customer', q.h.customer], [], ['Section', 'Description', 'Qty', 'Unit', 'Rate', 'Amount']];
+  q.lines.filter(l => l.include).forEach(l => r.push([l.sec, l.desc, l.qty, l.unit, l.incl ? '' : (toC(l.rate) / 100).toFixed(2), l.incl ? 'Included' : (lineC(l) / 100).toFixed(2)]));
+  r.push([], ['', 'Subtotal', '', '', '', (t.sub / 100).toFixed(2)], ['', 'Discount', '', '', '', (-t.disc / 100).toFixed(2)], ['', 'VAT', '', '', '', (t.vat / 100).toFixed(2)], ['', 'Total', '', '', '', (t.total / 100).toFixed(2)]);
+  return r.map(x => x.map(csvCell).join(',')).join('\n');
+}
+function restore(txt) {
+  try { const d = JSON.parse(txt); const qs = Array.isArray(d.quotes) ? d.quotes : d.h && d.lines ? [d] : null; if (!qs) throw 0;
+    let n = 0; qs.forEach(q => { if (!q || !q.id || !q.h || !Array.isArray(q.lines)) return; const i = store.quotes.findIndex(x => x.id === q.id); if (i >= 0) store.quotes[i] = q; else store.quotes.push(q); n++; });
+    if (d.set) store.set = { ...DEF_SET, ...d.set }; if (d.pb) store.pb = d.pb; save(); toast(n + ' quotation(s) restored'); render();
+  } catch (e) { toast('That is not a valid backup file'); }
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const q = cur(), d = b.dataset;
+  if (b.id === 'mno') return closeAsk(); if (b.id === 'myes') { const f = onYes; closeAsk(); f && f(); return; }
+  if (d.nav) { S.view = d.nav; return render(1); }
+  if (d.step) { S.view = 'wiz'; S.step = +d.step; return render(1); }
+  if (d.goto) { S.step = +d.goto; S.hl = d.line; if (d.line) S.filter = 'all'; return render(); }
+  if (d.tab) { S.tab = d.tab; return render(); }
+  if (d.type && q) { if (q.type !== d.type) { q.type = d.type; applyConfig(q); touch(q); } return render(); }
+  const a = d.act;
+  if (a === 'new') { const n = newQuote(); store.quotes.push(n); save(); S.cur = n.id; S.view = 'wiz'; S.step = 1; S.tab = 'cust'; return render(1); }
+  if (a === 'open') { S.cur = d.id; S.view = 'wiz'; S.step = 1; S.tab = 'cust'; return render(1); }
+  if (a === 'dup') { const o = store.quotes.find(x => x.id === d.id), n = JSON.parse(JSON.stringify(o)); n.id = uid('Q'); n.h.no = store.set.prefix + store.set.nextNo++; n.status = 'Draft'; n.ack = false; n.created = n.updated = new Date().toISOString(); n.lines.forEach(l => l.id = uid('L')); store.quotes.push(n); save(); toast('Duplicated as ' + n.h.no); return render(); }
+  if (a === 'del') { const o = store.quotes.find(x => x.id === d.id); return ask('Delete ' + o.h.no + '?', 'This removes the quotation from this browser. It cannot be undone unless you have a backup.', () => { store.quotes = store.quotes.filter(x => x.id !== d.id); if (S.cur === d.id) S.cur = null; save(); render(); }); }
+  if (a === 'back' && S.step > 1) { S.step--; return render(1); } if (a === 'next' && S.step < 6) { S.step++; return render(1); }
+  if (a === 'addline' && q) { const l = { id: uid('L'), itemId: null, sec: 'Additional items', desc: 'New item', unit: 'each', qty: 1, rate: 0, cost: '', include: true, incl: false, cls: '', manual: true }; q.lines.push(l); S.filter = 'all'; S.hl = l.id; touch(q); return render(); }
+  if (a === 'rmline' && q) { q.lines = q.lines.filter(l => l.id !== d.id); touch(q); return render(); }
+  if (a === 'print') { try { window.print(); } catch (err) { toast('Printing is blocked here. Open the file on its own to print.'); } return; }
+  if (a === 'copycsv' && q) return copy(S.tab === 'cust' ? quoteCSV(q) : q.lines.filter(l => l.include).map(l => [l.desc, l.qty, l.rate, l.cost].map(csvCell).join(',')).join('\n'), 'CSV');
+  if (a === 'copyjson' && q) return copy(JSON.stringify(q, null, 1), 'Quote file');
+  if (a === 'backup') { store.lastBackup = new Date().toISOString(); save(); copy(JSON.stringify({ app: 'portfolio-quoting', v: APP_VERSION, ...store }, null, 1), 'Backup'); return render(); }
+  if (a === 'import') return $('#file').click();
+  if (a === 'restorepaste') return restore($('#paste').value);
+  if (a === 'pbreset') return ask('Reset all rates?', 'Every edited price book rate goes back to its sample value.', () => { store.pb = {}; save(); render(); });
+  if (a === 'reseed') { seed(); toast('Sample quotations added'); return render(); }
+  if (a === 'wipe') return ask('Delete all quotations?', 'Every quotation in this browser is removed. Copy a backup first if you want to keep them.', () => { store.quotes = []; S.cur = null; save(); render(); });
+});
+$('#modal').addEventListener('keydown', e => { if (e.key === 'Escape') closeAsk(); });
+$('#file').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; f.text().then(restore); e.target.value = ''; });
+function onField(e, full) {
+  const el = e.target, d = el.dataset, q = cur();
+  if (d.h != null && q) { q.h[d.h] = el.value; if (d.h === 'customer' && full) { const c = CUSTOMERS.find(x => x.name === el.value); if (c) { q.h.addr = q.h.addr || c.addr; q.h.cvat = q.h.cvat || c.vat; if (!c.contacts.includes(q.h.contact)) q.h.contact = ''; } } el.classList.toggle('bad', el.classList.contains('bad') && !el.value.trim()); touch(q); if (full) render(); else live(q); return; }
+  if (d.q != null && q) { const v = el.type === 'checkbox' ? el.checked : el.value; q[d.q] = v;
+    if (['struct', 'scope'].includes(d.q)) { applyConfig(q); } if (['height'].includes(d.q)) q.lines.forEach(l => autoLine(l, q));
+    if (d.q === 'fenceLen') q.lines.forEach(l => { const it = itemById(l.itemId); if (it && it.len && !l.touched) l.qty = Number(v) || 0; });
+    touch(q); if (full || el.tagName === 'SELECT' || el.type === 'checkbox') render(); else live(q); return; }
+  if (d.l && q) { const l = q.lines.find(x => x.id === d.l); if (!l) return; const v = el.type === 'checkbox' ? el.checked : el.value; l[d.k] = v; l.touched = true; if (['rate', 'qty', 'desc', 'cost'].includes(d.k)) l.edited = true;
+    touch(q); if (el.type === 'checkbox') render(); else live(q); return; }
+  if (d.term && q) { q.terms = el.checked ? [...new Set([...q.terms, d.term])] : q.terms.filter(x => x !== d.term); touch(q); return; }
+  if (d.filter != null) { S.filter = el.value; return render(); }
+  if (d.pb) { const it = itemById(d.pb), o = store.pb[d.pb] || { r: it.r, k: it.k }; o[d.k] = Number(el.value) || 0; store.pb[d.pb] = o; save(); if (full) render(); return; }
+  if (d.set) { const num = ['vat', 'valid', 'target', 'nextNo'].includes(d.set); store.set[d.set] = num ? Number(el.value) || 0 : el.value; save(); if (full) render(); return; }
+  if (el.id === 'pbq') { S.pbq = el.value; render(); const i = $('#pbq'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+}
+document.addEventListener('input', e => { if (e.target.type !== 'checkbox' && e.target.tagName !== 'SELECT') onField(e, false); });
+document.addEventListener('change', e => { if (e.target.type === 'checkbox' || e.target.tagName === 'SELECT') onField(e, true); else if (e.target.dataset.h === 'customer' || e.target.dataset.pb || e.target.dataset.set) onField(e, true); });
+window.__demo = { calc, validate, toC, lineC, customerDoc, internalDoc, quoteCSV, store: () => store, cur };
+render();
+}
+</script>
+</body>
+</html>

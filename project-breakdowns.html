@@ -210,7 +210,7 @@ button.pri:hover{filter:brightness(1.08)}
 </header>
 
 <nav class="scroll" aria-label="Sections">
-  <a href="#approach">Approach</a><a href="#capabilities">Capabilities</a><a href="#projects">Projects</a><a href="#register">Register Search</a><a href="#crm">CRM</a><a href="#visualiser">3D Visualiser</a><a href="#filing">Quote Filing</a><a href="#briefing">Action Briefing</a><a href="#stamp">Stamp &amp; Sign</a><a href="#configurator">Configurator</a><a href="#technology">Technology</a><a href="#transfer">Transferability</a><a href="#future">Next</a><a href="#contact">Contact</a>
+  <a href="#approach">Approach</a><a href="#capabilities">Capabilities</a><a href="#projects">Projects</a><a href="#register">Register Search</a><a href="#crm">CRM</a><a href="#quoting">Quoting Tool</a><a href="#visualiser">3D Visualiser</a><a href="#filing">Quote Filing</a><a href="#briefing">Action Briefing</a><a href="#stamp">Stamp &amp; Sign</a><a href="#configurator">Configurator</a><a href="#technology">Technology</a><a href="#transfer">Transferability</a><a href="#future">Next</a><a href="#contact">Contact</a>
 </nav>
 
 <section class="band" id="approach">
@@ -254,6 +254,7 @@ button.pri:hover{filter:brightness(1.08)}
         <tbody>
           <tr><td data-l="Project"><a href="#register">Specification Register Search</a></td><td data-l="Category">Decision support</td><td data-l="Status"><span class="stamp p">Working prototype</span></td><td data-l="Built with">Claude, web page, Excel register</td></tr>
           <tr><td data-l="Project"><a href="#crm">Key Account CRM</a> · <a href="crm-demo.html">demo</a></td><td data-l="Category">Business application</td><td data-l="Status"><span class="stamp">In daily personal use</span></td><td data-l="Built with">Claude Code, Gmail and Drive</td></tr>
+          <tr><td data-l="Project"><a href="#quoting">Guided Quoting &amp; Estimating Tool</a> · <a href="quoting-demo.html">demo</a></td><td data-l="Category">Business application</td><td data-l="Status"><span class="stamp p">Working prototype</span></td><td data-l="Built with">Claude Code</td></tr>
           <tr><td data-l="Project"><a href="#visualiser">3D Product Visualiser</a> · <a href="3d-demo.html">demo</a></td><td data-l="Category">Product knowledge, verification</td><td data-l="Status"><span class="stamp">In use</span></td><td data-l="Built with">Claude, three.js</td></tr>
           <tr><td data-l="Project"><a href="#filing">Quote Filing Reconciliation</a></td><td data-l="Category">Administrative control</td><td data-l="Status"><span class="stamp w">Completed</span></td><td data-l="Built with">Claude, Drive</td></tr>
           <tr><td data-l="Project"><a href="#briefing">AI Inbox Action Briefing</a></td><td data-l="Category">AI workflow</td><td data-l="Status"><span class="stamp">In daily personal use</span></td><td data-l="Built with">Claude, Gmail</td></tr>
@@ -369,7 +370,50 @@ button.pri:hover{filter:brightness(1.08)}
   </div>
 </section>
 
-<section class="band alt case" id="visualiser">
+<section class="band alt case" id="quoting">
+  <div class="in">
+    <header><h2>Guided Quoting &amp; Estimating Tool</h2><span class="stamp p">Working prototype</span></header>
+    <p class="sub">Builds a complete quotation in six guided steps, from project details to a printable customer quotation, with costs, margin and checks shown along the way.</p>
+    <div class="two">
+      <div>
+        <p><b>The challenge.</b> Quotes for steel structures, fencing, removals, engineering services and parts were built in a large input spreadsheet with dozens of line-item sections. Knowing what to include for each type of quote depended on experience: which items are always charged, which normally, which only sometimes and which never.</p>
+        <p><b>What I built.</b> I analysed past quotations to work out those rules, then had Claude build them into a guided tool. Choose the quote type and scope, and it suggests the items, calculates the quantities, prices the quote, checks it and produces the customer document.</p>
+        <ul class="feat">
+          <li>Six steps: project, configuration, items, pricing, review and quotation</li>
+          <li>Items suggested for each quote type and scope, tagged Always, Normally, Sometimes or Never</li>
+          <li>Steel mass, foundation volume and installation calculated from structure type and height, with the working shown</li>
+          <li>Internal cost and margin on every line, with a warning below the margin target</li>
+          <li>Review checks catch missing details, uncosted lines and unusual discounts or VAT before a quote goes out</li>
+          <li>Customer quotation and a separate internal estimate, plus a price book, CSV export and backup</li>
+        </ul>
+        <ol class="route" aria-label="Development route">
+          <li><b>Bottleneck</b><span>Rules held in memory</span></li>
+          <li class="me"><b>Rules</b><span>From past quotations</span></li>
+          <li class="me"><b>Design</b><span>Six-step flow, checks</span></li>
+          <li><b>AI build</b><span>Claude Code</span></li>
+          <li class="me"><b>Test</b><span>Sample quotations</span></li>
+        </ol>
+        <dl class="meta"><dt>Status</dt><dd>Working prototype. The demo uses an invented company, invented products and invented rates.</dd><dt>Also fits</dt><dd>Service and maintenance contracts, installation projects, should-cost estimates in procurement, any quote built from a standard item list.</dd></dl>
+      </div>
+      <div>
+        <div class="mock" aria-label="Summary of the quoting steps">
+          <div class="mockh">EMG-1001 · Elevated water tank stand, 12 m <small>Demo · fictional data</small></div>
+          <ul class="rows">
+            <li><div><b>1 · Project</b><small>Customer, site and contact</small></div><span class="m ok">Done</span></li>
+            <li><div><b>2 · Configuration</b><small>Structure type, height, supply and install</small></div><span class="m ok">Done</span></li>
+            <li><div><b>3 · Items</b><small>Suggested: Always and Normally ticked</small></div><span class="m ok">Done</span></li>
+            <li><div><b>4 · Pricing</b><small>Cost, margin and target per line</small></div><span class="m ok">Done</span></li>
+            <li><div><b>5 · Review</b><small>Checks before sending</small></div><span class="m ok">Clean</span></li>
+            <li><div><b>6 · Quotation</b><small>Customer document and internal estimate</small></div><span class="m nr">Ready</span></li>
+          </ul>
+        </div>
+        <a class="demo" href="quoting-demo.html">Open the working quoting demo</a>
+        <p class="syn">The demo runs in your browser. Sample quotations reload any time; your changes stay on your device.</p>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="band case" id="visualiser">
   <div class="in">
     <header><h2>3D Product Visualiser and Document Cross-Check</h2><span class="stamp">In use</span></header>
     <p class="sub">Interactive 3D models of technical products built from their drawings, with a parts list and a cross-check of the documents.</p>
@@ -419,7 +463,7 @@ button.pri:hover{filter:brightness(1.08)}
   </div>
 </section>
 
-<section class="band case" id="filing">
+<section class="band alt case" id="filing">
   <div class="in">
     <header><h2>Quote Filing Reconciliation</h2><span class="stamp w">Completed its purpose</span></header>
     <p class="sub">Compares the quotation register with the filing folder, lists every quote with no PDF, and tracks the backlog until it is clear.</p>
@@ -452,7 +496,7 @@ button.pri:hover{filter:brightness(1.08)}
   </div>
 </section>
 
-<section class="band alt case" id="briefing">
+<section class="band case" id="briefing">
   <div class="in">
     <header><h2>AI Inbox Action Briefing</h2><span class="stamp">Workflow in daily personal use</span></header>
     <p class="sub">On request, AI tools reads the inbox and sent items and builds a dated action list, coloured by whose move it is.</p>
@@ -483,7 +527,7 @@ button.pri:hover{filter:brightness(1.08)}
   </div>
 </section>
 
-<section class="band case" id="stamp">
+<section class="band alt case" id="stamp">
   <div class="in">
     <header><h2>Batch PDF Stamp &amp; e-Signature</h2><span class="stamp">Working</span></header>
     <p class="sub">Stamps and signs a whole batch of PDF documents in one go, entirely in the browser.</p>
@@ -535,7 +579,7 @@ button.pri:hover{filter:brightness(1.08)}
   </div>
 </section>
 
-<section class="band alt case" id="configurator">
+<section class="band case" id="configurator">
   <div class="in">
     <header><h2>3D Product Configurator and Assembly Guide</h2><span class="stamp">Working</span></header>
     <p class="sub">Shows how a family of mounting components fits together and adjusts, checks the load, and lists the inconsistencies it finds in the drawings.</p>

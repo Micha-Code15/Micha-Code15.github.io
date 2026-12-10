@@ -12,6 +12,7 @@ Professional portfolio website: a procurement and operations professional who fi
 | `product-search.html` | Working demo: plain-language product search with weighted match scoring |
 | `crm-demo.html` | Working demo: key account workspace (today view, accounts, pipeline, quotes) |
 | `3d-demo.html` | Working demo: interactive 3D product viewer with parts list and document cross-check |
+| `quoting-demo.html` | Working demo: guided quoting and estimating tool (six steps, item guidance, margin checks, customer quotation) |
 | `certificates/` | Selected certificates; ID numbers, membership numbers, certificate codes, QR codes and signatures are blacked out |
 | `cv/` | Web version of the CV (no phone number or ID details) |
 
