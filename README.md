@@ -1,13 +1,13 @@
-# Michelle Geldenhuys, MCIPS · AI in Action
+# Michelle Geldenhuys, MCIPS · Professional Portfolio
 
-Professional portfolio website: a procurement and operations professional who finds the bottleneck in a business process and builds a practical AI-assisted tool to remove it.
+Professional portfolio website: a procurement and operations professional who solves complicated systems problems, with career history, qualifications, references and working demonstrations of the tools she builds.
 
 **Live site:** https://micha-code15.github.io/
 
 ## What's here
 | Page | What it is |
 |---|---|
-| `index.html` | Home page: profile, experience, projects, live demos, videos, approach, qualifications, references, contact |
+| `index.html` | Home page: profile, experience, projects, live demos, approach, qualifications, references, contact |
 | `project-breakdowns.html` | Full case studies, including stamp-and-sign and configurator demos |
 | `product-search.html` | Working demo: plain-language product search with weighted match scoring |
 | `crm-demo.html` | Working demo: key account workspace (today view, accounts, pipeline, quotes) |
