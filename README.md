@@ -7,11 +7,13 @@ Professional portfolio website: a procurement and operations professional who fi
 ## What's here
 | Page | What it is |
 |---|---|
-| `index.html` | Home page: selected work, live demos, videos, approach |
+| `index.html` | Home page: profile, experience, projects, live demos, videos, approach, qualifications, references, contact |
 | `project-breakdowns.html` | Full case studies, including stamp-and-sign and configurator demos |
 | `product-search.html` | Working demo: plain-language product search with weighted match scoring |
 | `crm-demo.html` | Working demo: key account workspace (today view, accounts, pipeline, quotes) |
 | `3d-demo.html` | Working demo: interactive 3D product viewer with parts list and document cross-check |
+| `certificates/` | Selected certificates; ID numbers, membership numbers, certificate codes, QR codes and signatures are blacked out |
+| `cv/` | Web version of the CV (no phone number or ID details) |
 
 Plain HTML, CSS and JavaScript with no build step. Three.js, pdf-lib and JSZip load from public CDNs.
 
